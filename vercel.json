@@ -1,9 +1,10 @@
 {
   "version": 2,
   "builds": [
-    { "src": "index.html", "use": "@vercel/static" }
+    { "src": "*.html", "use": "@vercel/static" }
   ],
   "routes": [
+    { "src": "/training(\\.html)?", "dest": "/training.html" },
     { "src": "/(.*)", "dest": "/index.html" }
   ]
 }

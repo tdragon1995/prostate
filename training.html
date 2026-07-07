@@ -1,0 +1,915 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nền tảng Đào tạo Trực tuyến</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --blue:#1a73e8; --blue-dark:#1557b0; --blue-bg:#e8f0fe;
+  --green:#1e7e34; --green-lt:#e6f4ea; --green-bd:#b7dfbf;
+  --red:#c5221f; --red-lt:#fce8e6;
+  --amber:#e65100; --amber-lt:#fff3e0;
+  --ink:#1a1a2e; --muted:#666; --faint:#999;
+  --line:#e8eaed; --line-soft:#f1f3f4; --bg:#f5f6fa;
+}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.55}
+button{font-family:inherit}
+
+/* ── Top bar ─────────────────────────────────────────────── */
+.topbar{position:sticky;top:0;z-index:50;background:#fff;border-bottom:1px solid var(--line)}
+.topbar-inner{max-width:1080px;margin:0 auto;padding:.65rem 1rem;display:flex;align-items:center;gap:1rem}
+.brand{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700;color:var(--blue);cursor:pointer;user-select:none;white-space:nowrap}
+.brand svg{flex-shrink:0}
+.top-progress{display:none;align-items:center;gap:8px;margin-left:auto;min-width:0}
+.tp-bar{width:120px;max-width:30vw;height:6px;background:var(--line-soft);border-radius:3px;overflow:hidden}
+.tp-fill{height:100%;background:var(--blue);border-radius:3px;width:0;transition:width .3s}
+.tp-label{font-size:12px;font-weight:600;color:var(--muted);white-space:nowrap}
+
+/* ── Layout ──────────────────────────────────────────────── */
+.wrap{max-width:1080px;margin:0 auto;padding:1.5rem 1rem 4rem}
+.view{display:none}
+.view.active{display:block}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:1.25rem;margin-bottom:1rem}
+h1{font-size:22px;font-weight:700;margin-bottom:.25rem}
+.subtitle{font-size:14px;color:var(--muted);margin-bottom:1.25rem}
+.sec-title{font-size:11px;font-weight:700;color:var(--faint);text-transform:uppercase;letter-spacing:.08em;margin-bottom:1rem;padding-bottom:.5rem;border-bottom:1px solid var(--line-soft)}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:10px 20px;border:none;border-radius:8px;background:var(--blue);color:#fff;font-size:14px;font-weight:600;cursor:pointer;transition:background .15s;text-decoration:none}
+.btn:hover{background:var(--blue-dark)}
+.btn:disabled{background:#ccc;cursor:not-allowed}
+.btn-line{background:#fff;color:#444;border:1px solid #dadce0}
+.btn-line:hover{background:#f8f9fa}
+.btn-green{background:var(--green)}
+.btn-green:hover{background:#186429}
+.btn-block{width:100%}
+
+.chip{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;padding:3px 10px;border-radius:20px;background:var(--line-soft);color:#555}
+.chip-blue{background:var(--blue-bg);color:var(--blue)}
+.chip-green{background:var(--green-lt);color:var(--green)}
+
+.pbar{height:8px;background:var(--line-soft);border-radius:4px;overflow:hidden}
+.pbar-fill{height:100%;background:var(--blue);border-radius:4px;transition:width .3s}
+.pbar-fill.full{background:#34a853}
+
+/* ── Catalog ─────────────────────────────────────────────── */
+.course-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1rem}
+.course-card{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column;transition:box-shadow .15s,transform .15s}
+.course-card:not(.soon):hover{box-shadow:0 4px 16px rgba(0,0,0,.08);transform:translateY(-2px)}
+.course-cover{height:110px;background:linear-gradient(120deg,#1a73e8,#5b9bf0 60%,#8ab8f5);display:flex;align-items:flex-end;padding:.9rem;position:relative}
+.course-cover.soon{background:linear-gradient(120deg,#9aa0a6,#c4c7cc)}
+.course-cover .chip{background:rgba(255,255,255,.92)}
+.course-body{padding:1rem;display:flex;flex-direction:column;gap:.5rem;flex:1}
+.course-title{font-size:16px;font-weight:700;line-height:1.35}
+.course-desc{font-size:13px;color:var(--muted);flex:1}
+.course-meta{display:flex;flex-wrap:wrap;gap:6px}
+.course-foot{display:flex;align-items:center;gap:10px;margin-top:.25rem}
+.course-foot .pbar{flex:1}
+.course-foot .pct{font-size:12px;font-weight:600;color:var(--muted);white-space:nowrap}
+
+/* ── Course home ─────────────────────────────────────────── */
+.hero{background:linear-gradient(120deg,#1a73e8,#4b8fe0 55%,#7db0ef);border-radius:14px;color:#fff;padding:1.75rem 1.5rem;margin-bottom:1.25rem}
+.hero .crumb{font-size:12px;font-weight:600;opacity:.85;cursor:pointer;margin-bottom:.6rem;display:inline-block}
+.hero .crumb:hover{text-decoration:underline}
+.hero h1{color:#fff;font-size:24px}
+.hero p{font-size:14px;opacity:.92;max-width:640px;margin-top:.35rem}
+.hero-meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:1rem}
+.hero-meta .chip{background:rgba(255,255,255,.18);color:#fff}
+.hero-actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:1.25rem}
+.hero-actions .btn{background:#fff;color:var(--blue)}
+.hero-actions .btn:hover{background:#f0f4ff}
+.hero-prog{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600}
+.hero-prog .pbar{width:150px;background:rgba(255,255,255,.25)}
+.hero-prog .pbar-fill{background:#fff}
+
+.mod{background:#fff;border:1px solid var(--line);border-radius:12px;margin-bottom:.75rem;overflow:hidden}
+.mod-head{display:flex;align-items:center;gap:12px;padding:1rem 1.25rem;cursor:pointer;user-select:none}
+.mod-head:hover{background:#fafbfc}
+.mod-num{width:34px;height:34px;border-radius:50%;background:var(--blue-bg);color:var(--blue);font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.mod-num.done{background:var(--green-lt);color:var(--green)}
+.mod-title{font-size:15px;font-weight:700}
+.mod-sub{font-size:12px;color:var(--faint);margin-top:1px}
+.mod-caret{margin-left:auto;transition:transform .2s;color:var(--faint);flex-shrink:0}
+.mod.open .mod-caret{transform:rotate(180deg)}
+.mod-lessons{display:none;border-top:1px solid var(--line-soft)}
+.mod.open .mod-lessons{display:block}
+.ls-row{display:flex;align-items:center;gap:10px;padding:.7rem 1.25rem;cursor:pointer;border-bottom:1px solid var(--line-soft);transition:background .12s}
+.ls-row:last-child{border-bottom:none}
+.ls-row:hover{background:#f8f9fa}
+.ls-row.active{background:var(--blue-bg)}
+.ls-ico{width:30px;height:30px;border-radius:50%;background:var(--line-soft);display:flex;align-items:center;justify-content:center;flex-shrink:0;color:#777}
+.ls-ico.done{background:var(--green-lt);color:var(--green)}
+.ls-name{font-size:13.5px;font-weight:500}
+.ls-row.active .ls-name{color:var(--blue);font-weight:600}
+.ls-kind{font-size:11.5px;color:var(--faint)}
+.ls-score{margin-left:auto;font-size:11.5px;font-weight:700;color:var(--green);white-space:nowrap}
+
+/* ── Lesson view ─────────────────────────────────────────── */
+.lesson-layout{display:grid;grid-template-columns:320px minmax(0,1fr);gap:1rem;align-items:start}
+.sidebar{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden;position:sticky;top:64px;max-height:calc(100vh - 84px);overflow-y:auto}
+.sb-course{padding:.9rem 1rem;border-bottom:1px solid var(--line);cursor:pointer}
+.sb-course:hover .sb-name{text-decoration:underline}
+.sb-back{font-size:11px;font-weight:700;color:var(--blue);letter-spacing:.04em}
+.sb-name{font-size:14px;font-weight:700;margin-top:2px}
+.sb-mod-head{padding:.6rem 1rem .35rem;font-size:11px;font-weight:700;color:var(--faint);text-transform:uppercase;letter-spacing:.06em}
+.sidebar .ls-row{padding:.55rem 1rem}
+.sb-toggle{display:none;width:100%;margin-bottom:.75rem}
+
+.content{min-width:0}
+.lesson-head{margin-bottom:1rem}
+.lesson-kind{font-size:12px;font-weight:700;color:var(--blue);text-transform:uppercase;letter-spacing:.05em}
+.lesson-title{font-size:20px;font-weight:700;margin-top:2px}
+.lesson-dur{font-size:12.5px;color:var(--faint);margin-top:2px}
+
+.video-frame{position:relative;padding-top:56.25%;border-radius:12px;overflow:hidden;background:#000;margin-bottom:1rem}
+.video-frame iframe,.video-frame video{position:absolute;inset:0;width:100%;height:100%;border:none}
+.video-ph{border-radius:12px;background:linear-gradient(135deg,#1f2a44,#31456e);color:#fff;padding:3.5rem 1.5rem;text-align:center;margin-bottom:1rem}
+.video-ph .play{width:60px;height:60px;border-radius:50%;background:rgba(255,255,255,.15);display:flex;align-items:center;justify-content:center;margin:0 auto 1rem}
+.video-ph p{font-size:13px;opacity:.8;margin-top:.35rem}
+
+.prose{font-size:14.5px;color:#333}
+.prose h3{font-size:16px;font-weight:700;color:var(--ink);margin:1.1rem 0 .4rem}
+.prose h3:first-child{margin-top:0}
+.prose p{margin-bottom:.7rem}
+.prose ul,.prose ol{margin:0 0 .7rem 1.25rem}
+.prose li{margin-bottom:.3rem}
+.prose .tip{background:var(--blue-bg);border-left:3px solid var(--blue);border-radius:0 8px 8px 0;padding:.7rem .9rem;font-size:13.5px;margin:.75rem 0}
+
+.done-strip{display:flex;align-items:center;gap:8px;background:var(--green-lt);border:1px solid var(--green-bd);color:var(--green);border-radius:10px;padding:.7rem 1rem;font-size:13.5px;font-weight:600;margin-top:1rem}
+.congrats{background:linear-gradient(120deg,#e6f4ea,#f0f9f1);border:1px solid var(--green-bd);border-radius:12px;padding:1.1rem 1.25rem;margin-bottom:1rem;display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.congrats .txt{flex:1;min-width:200px}
+.congrats .t1{font-size:15px;font-weight:700;color:var(--green)}
+.congrats .t2{font-size:13px;color:#3d6b47;margin-top:2px}
+
+.lesson-nav{display:flex;justify-content:space-between;gap:10px;margin-top:1.25rem}
+.lesson-nav .btn{max-width:48%}
+
+/* ── Quiz ────────────────────────────────────────────────── */
+.quiz-meta{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:1rem}
+.q-item{background:#fff;border:1px solid var(--line);border-radius:12px;padding:1.1rem 1.25rem;margin-bottom:.75rem}
+.q-text{font-size:14.5px;font-weight:600;margin-bottom:.15rem}
+.q-hint{font-size:12px;color:var(--faint);margin-bottom:.6rem}
+.q-opt{display:flex;align-items:flex-start;gap:10px;padding:.6rem .8rem;border:1px solid #dadce0;border-radius:10px;font-size:14px;cursor:pointer;margin-bottom:.45rem;transition:all .12s;background:#fff}
+.q-opt:hover{border-color:#aaa}
+.q-opt .mark{width:18px;height:18px;border:2px solid #b8bcc2;flex-shrink:0;margin-top:1px;transition:all .12s;position:relative}
+.q-opt.single .mark{border-radius:50%}
+.q-opt.multi .mark{border-radius:4px}
+.q-opt.sel{border-color:var(--blue);background:var(--blue-bg)}
+.q-opt.sel .mark{border-color:var(--blue);background:var(--blue)}
+.q-opt.sel .mark::after{content:'';position:absolute;inset:0;display:block}
+.q-opt.single.sel .mark::after{border-radius:50%;border:2.5px solid #fff}
+.q-opt.multi.sel .mark::after{content:'✓';color:#fff;font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center}
+.q-item.graded .q-opt{cursor:default}
+.q-opt.right{border-color:#34a853;background:var(--green-lt)}
+.q-opt.wrong{border-color:#ea4335;background:var(--red-lt)}
+.q-verdict{font-size:12.5px;font-weight:700;margin-top:.35rem}
+.q-verdict.ok{color:var(--green)}
+.q-verdict.no{color:var(--red)}
+.q-explain{font-size:13px;color:#555;background:#f8f9fa;border-radius:8px;padding:.6rem .8rem;margin-top:.45rem}
+.quiz-result{border-radius:12px;padding:1.1rem 1.25rem;margin-bottom:1rem;display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.quiz-result.pass{background:var(--green-lt);border:1px solid var(--green-bd)}
+.quiz-result.fail{background:var(--amber-lt);border:1px solid #f5d3a8}
+.qr-score{font-size:26px;font-weight:800}
+.quiz-result.pass .qr-score{color:var(--green)}
+.quiz-result.fail .qr-score{color:var(--amber)}
+.qr-txt{flex:1;min-width:180px}
+.qr-t1{font-size:14.5px;font-weight:700}
+.qr-t2{font-size:13px;color:#555;margin-top:1px}
+
+/* ── Certificate ─────────────────────────────────────────── */
+.cert-card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:2.5rem 2rem;text-align:center;position:relative;max-width:720px;margin:0 auto 1rem;box-shadow:0 4px 20px rgba(0,0,0,.06)}
+.cert-inner{border:2px solid var(--blue);border-radius:10px;padding:2.25rem 1.5rem;position:relative}
+.cert-inner::before{content:'';position:absolute;inset:5px;border:1px solid #c9ddf8;border-radius:7px;pointer-events:none}
+.cert-brand{font-size:12px;font-weight:700;color:var(--blue);text-transform:uppercase;letter-spacing:.14em}
+.cert-h{font-family:Georgia,'Times New Roman',serif;font-size:26px;font-weight:700;margin:.75rem 0 .25rem}
+.cert-sub{font-size:13px;color:var(--muted)}
+.cert-name{font-family:Georgia,'Times New Roman',serif;font-size:30px;color:var(--blue-dark);margin:1.1rem 0 .2rem;border-bottom:1px solid var(--line);display:inline-block;padding:0 1.5rem .35rem}
+.cert-course{font-size:16px;font-weight:700;margin-top:.9rem}
+.cert-foot{display:flex;justify-content:space-between;gap:1rem;margin-top:2rem;font-size:12px;color:var(--muted);text-align:left}
+.cert-foot b{display:block;color:var(--ink);font-size:13px;margin-top:2px}
+.cert-seal{width:64px;height:64px;border-radius:50%;background:var(--blue-bg);display:flex;align-items:center;justify-content:center;margin:1.25rem auto 0}
+.cert-tools{max-width:720px;margin:0 auto}
+
+/* ── Responsive ──────────────────────────────────────────── */
+@media(max-width:860px){
+  .lesson-layout{grid-template-columns:1fr}
+  .sidebar{position:static;max-height:none;display:none}
+  .sidebar.open{display:block}
+  .sb-toggle{display:inline-flex}
+  .hero{padding:1.4rem 1.15rem}
+  .hero h1{font-size:20px}
+}
+
+/* ── Print (certificate) ─────────────────────────────────── */
+@media print{
+  body{background:#fff}
+  .topbar,.no-print{display:none!important}
+  .wrap{max-width:none;padding:0}
+  .cert-card{box-shadow:none;border:none;max-width:none}
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand" onclick="goCatalog()">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10L12 5 2 10l10 5 10-5z"/><path d="M6 12v5c0 1.5 2.7 3 6 3s6-1.5 6-3v-5"/></svg>
+      Đào tạo trực tuyến
+    </div>
+    <div class="top-progress" id="top-progress">
+      <div class="tp-bar"><div class="tp-fill" id="tp-fill"></div></div>
+      <span class="tp-label" id="tp-label">0%</span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div id="view-catalog" class="view active"></div>
+  <div id="view-course" class="view"></div>
+  <div id="view-lesson" class="view"></div>
+  <div id="view-cert" class="view"></div>
+</main>
+
+<script>
+/* ════════════════════════════════════════════════════════════
+   COURSE DATA — chỉnh sửa nội dung đào tạo tại đây.
+   Mỗi khoá học gồm các module; mỗi module gồm các bài học
+   thuộc 3 loại: 'video' | 'reading' | 'quiz'.
+   - video : đặt youtube:'VIDEO_ID' hoặc videoUrl:'...mp4';
+             để trống sẽ hiển thị khung chờ video.
+   - reading: nội dung HTML trong trường content.
+   - quiz  : danh sách questions; multi:true cho câu nhiều đáp án;
+             correct là mảng chỉ số đáp án đúng (bắt đầu từ 0).
+   ════════════════════════════════════════════════════════════ */
+const COURSES = [
+  {
+    id: 'platform-101',
+    title: 'Làm quen với Nền tảng Đào tạo',
+    subtitle: 'Khoá học mẫu minh hoạ đầy đủ các dạng bài học',
+    desc: 'Khoá học ngắn giúp bạn làm quen với cách học trên nền tảng: xem video, đọc tài liệu, làm bài kiểm tra và nhận chứng chỉ hoàn thành.',
+    instructor: 'Ban Đào tạo',
+    level: 'Cơ bản',
+    hours: '~1 giờ',
+    passScore: 80,
+    modules: [
+      {
+        id: 'm1',
+        title: 'Bắt đầu với khoá học',
+        lessons: [
+          {
+            id: 'm1l1', type: 'video', title: 'Chào mừng bạn đến với nền tảng đào tạo', duration: '3 phút',
+            youtube: '', videoUrl: '',
+            content: '<p>Video giới thiệu tổng quan về nền tảng: cách điều hướng giữa các bài học, theo dõi tiến độ và những gì bạn sẽ đạt được sau khoá học.</p>'
+          },
+          {
+            id: 'm1l2', type: 'reading', title: 'Giao diện học tập và cách điều hướng', duration: '5 phút',
+            content: `
+              <h3>Ba khu vực chính</h3>
+              <p>Nền tảng gồm ba màn hình bạn sẽ sử dụng thường xuyên:</p>
+              <ul>
+                <li><b>Danh sách khoá học</b> — nơi bạn chọn khoá học và xem tiến độ tổng quan.</li>
+                <li><b>Trang khoá học</b> — hiển thị toàn bộ chương trình học theo từng module.</li>
+                <li><b>Trang bài học</b> — nơi bạn xem video, đọc tài liệu và làm bài kiểm tra. Thanh bên trái giúp chuyển nhanh giữa các bài.</li>
+              </ul>
+              <h3>Theo dõi tiến độ</h3>
+              <p>Mỗi bài học hoàn thành sẽ được đánh <b>dấu tích xanh</b>. Thanh tiến độ ở đầu trang cho biết bạn đã hoàn thành bao nhiêu phần trăm khoá học.</p>
+              <div class="tip">💡 Tiến độ của bạn được lưu tự động trên trình duyệt của thiết bị đang dùng — bạn có thể thoát ra và quay lại học tiếp bất kỳ lúc nào trên cùng thiết bị.</div>
+              <p>Bạn có thể học các bài theo thứ tự tự do, tuy nhiên nên học lần lượt theo trình tự đề xuất để nắm kiến thức tốt nhất.</p>`
+          },
+        ]
+      },
+      {
+        id: 'm2',
+        title: 'Học qua video, bài đọc và bài kiểm tra',
+        lessons: [
+          {
+            id: 'm2l1', type: 'video', title: 'Cách học qua video hiệu quả', duration: '4 phút',
+            youtube: '', videoUrl: '',
+            content: '<p>Video hướng dẫn cách tận dụng tối đa các bài giảng video: tạm dừng để ghi chú, xem lại đoạn chưa hiểu và đánh dấu hoàn thành khi xem xong.</p>'
+          },
+          {
+            id: 'm2l2', type: 'reading', title: 'Ghi chú và ôn tập', duration: '4 phút',
+            content: `
+              <h3>Ghi chú chủ động</h3>
+              <p>Nghiên cứu cho thấy việc tự ghi chú bằng lời của mình giúp ghi nhớ tốt hơn nhiều so với chỉ xem hoặc đọc thụ động. Hãy chuẩn bị sổ tay hoặc tệp ghi chú riêng cho mỗi khoá học.</p>
+              <h3>Ôn tập ngắt quãng</h3>
+              <p>Thay vì học dồn một lần, hãy chia nhỏ thời gian học và quay lại ôn tập sau 1–2 ngày. Các bài kiểm tra trên nền tảng có thể <b>làm lại không giới hạn số lần</b> — đây là công cụ ôn tập rất tốt.</p>
+              <div class="tip">💡 Trước mỗi bài kiểm tra, hãy xem lại phần ghi chú của các bài học trong module đó.</div>`
+          },
+          {
+            id: 'm2l3', type: 'quiz', title: 'Kiểm tra nhanh Module 2', duration: '3 câu hỏi',
+            questions: [
+              {
+                q: 'Tiến độ học tập của bạn được lưu ở đâu?',
+                opts: ['Trên trình duyệt của thiết bị đang dùng', 'Trên máy chủ trung tâm', 'Không được lưu lại', 'Trong hộp thư email'],
+                correct: [0],
+                explain: 'Tiến độ được lưu tự động trên trình duyệt của thiết bị bạn đang dùng, vì vậy hãy học trên cùng một thiết bị để giữ tiến độ.'
+              },
+              {
+                q: 'Bài học đã hoàn thành được đánh dấu bằng biểu tượng nào?',
+                opts: ['Dấu tích xanh', 'Ngôi sao vàng', 'Trái tim đỏ', 'Chuông thông báo'],
+                correct: [0],
+                explain: 'Mỗi bài học hoàn thành sẽ hiển thị dấu tích xanh trong danh sách bài học.'
+              },
+              {
+                q: 'Nền tảng hỗ trợ những loại bài học nào?',
+                multi: true,
+                opts: ['Video', 'Bài đọc', 'Bài kiểm tra', 'Trò chơi trực tuyến'],
+                correct: [0, 1, 2],
+                explain: 'Ba loại bài học được hỗ trợ là video, bài đọc và bài kiểm tra.'
+              },
+            ]
+          },
+        ]
+      },
+      {
+        id: 'm3',
+        title: 'Hoàn thành khoá học và chứng chỉ',
+        lessons: [
+          {
+            id: 'm3l1', type: 'reading', title: 'Điều kiện hoàn thành khoá học', duration: '3 phút',
+            content: `
+              <h3>Điều kiện nhận chứng chỉ</h3>
+              <p>Để hoàn thành khoá học và nhận chứng chỉ, bạn cần:</p>
+              <ol>
+                <li>Hoàn thành <b>tất cả</b> các bài học (video và bài đọc).</li>
+                <li>Vượt qua tất cả bài kiểm tra với số điểm tối thiểu <b>80%</b>.</li>
+              </ol>
+              <p>Nếu chưa đạt, bạn có thể làm lại bài kiểm tra không giới hạn số lần — hệ thống ghi nhận điểm cao nhất.</p>
+              <h3>Chứng chỉ</h3>
+              <p>Khi đạt 100% tiến độ, nút <b>“Nhận chứng chỉ”</b> sẽ xuất hiện trên trang khoá học. Bạn có thể điền tên và in hoặc lưu chứng chỉ dưới dạng PDF.</p>`
+          },
+          {
+            id: 'm3l2', type: 'quiz', title: 'Bài kiểm tra cuối khoá', duration: '5 câu hỏi',
+            questions: [
+              {
+                q: 'Điểm tối thiểu để vượt qua một bài kiểm tra là bao nhiêu?',
+                opts: ['50%', '60%', '80%', '100%'],
+                correct: [2],
+                explain: 'Ngưỡng đạt của các bài kiểm tra là 80%.'
+              },
+              {
+                q: 'Nếu chưa đạt bài kiểm tra, bạn có thể làm gì?',
+                opts: ['Làm lại không giới hạn số lần', 'Chỉ được làm lại một lần', 'Phải đăng ký học lại từ đầu', 'Liên hệ quản trị viên để mở khoá'],
+                correct: [0],
+                explain: 'Bạn có thể làm lại bài kiểm tra bao nhiêu lần tuỳ ý; hệ thống lưu điểm cao nhất.'
+              },
+              {
+                q: 'Điều kiện để nhận chứng chỉ hoàn thành là gì?',
+                multi: true,
+                opts: ['Hoàn thành tất cả bài học', 'Vượt qua các bài kiểm tra', 'Nộp lệ phí chứng chỉ', 'Gửi email cho quản trị viên'],
+                correct: [0, 1],
+                explain: 'Chỉ cần hoàn thành mọi bài học và vượt qua các bài kiểm tra — chứng chỉ hoàn toàn miễn phí.'
+              },
+              {
+                q: 'Bạn có thể học các bài học theo thứ tự nào?',
+                opts: ['Tự do, nhưng nên theo trình tự đề xuất', 'Bắt buộc theo đúng thứ tự', 'Chỉ được học mỗi ngày một bài', 'Ngẫu nhiên do hệ thống chọn'],
+                correct: [0],
+                explain: 'Việc điều hướng là tự do; trình tự đề xuất chỉ nhằm giúp bạn học hiệu quả hơn.'
+              },
+              {
+                q: 'Nút “Tiếp tục học” trên trang khoá học sẽ đưa bạn đến đâu?',
+                opts: ['Bài học đầu tiên chưa hoàn thành', 'Bài học đầu tiên của khoá', 'Bài kiểm tra cuối khoá', 'Trang danh sách khoá học'],
+                correct: [0],
+                explain: 'Nút “Tiếp tục học” luôn mở bài học chưa hoàn thành đầu tiên để bạn học tiếp mạch dở dang.'
+              },
+            ]
+          },
+        ]
+      },
+    ]
+  },
+  {
+    id: 'coming-soon-1',
+    comingSoon: true,
+    title: 'Khoá học tiếp theo',
+    desc: 'Nội dung đang được xây dựng. Thêm khoá học mới bằng cách bổ sung vào danh sách COURSES trong mã nguồn.',
+  },
+];
+
+/* ════════════════════════════════════════════════════════════
+   STATE & STORAGE
+   ════════════════════════════════════════════════════════════ */
+const KEY = 'training_progress_v1';
+let store = loadStore();
+let cur = { courseId: null, lessonId: null };
+let quizState = { sel: {}, graded: false };
+
+function loadStore() {
+  try { return JSON.parse(localStorage.getItem(KEY)) || {}; }
+  catch (e) { return {}; }
+}
+function saveStore() { localStorage.setItem(KEY, JSON.stringify(store)); }
+function cState(courseId) {
+  if (!store[courseId]) store[courseId] = { done: {}, scores: {} };
+  return store[courseId];
+}
+
+function getCourse(id) { return COURSES.find(c => c.id === id); }
+function flatLessons(course) {
+  const out = [];
+  course.modules.forEach(m => m.lessons.forEach(l => out.push({ ...l, moduleId: m.id, moduleTitle: m.title })));
+  return out;
+}
+function isDone(courseId, lessonId) { return !!cState(courseId).done[lessonId]; }
+function progressPct(course) {
+  const all = flatLessons(course);
+  if (!all.length) return 0;
+  const done = all.filter(l => isDone(course.id, l.id)).length;
+  return Math.round(done / all.length * 100);
+}
+function markDone(courseId, lessonId) {
+  const st = cState(courseId);
+  if (st.done[lessonId]) return false;
+  st.done[lessonId] = true;
+  saveStore();
+  return true;
+}
+function firstIncomplete(course) {
+  const all = flatLessons(course);
+  return all.find(l => !isDone(course.id, l.id)) || all[0];
+}
+
+/* ════════════════════════════════════════════════════════════
+   ICONS
+   ════════════════════════════════════════════════════════════ */
+const SVG = {
+  video: '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>',
+  reading: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 4h9a3 3 0 0 1 3 3v13H8a2 2 0 0 1-2-2z"/><path d="M6 4a2 2 0 0 0-2 2v14"/><path d="M9 9h6M9 13h6"/></svg>',
+  quiz: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l2 2 4-5"/><rect x="4" y="3" width="16" height="18" rx="2"/></svg>',
+  check: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4 10-11"/></svg>',
+};
+const KIND_LABEL = { video: 'Video', reading: 'Bài đọc', quiz: 'Bài kiểm tra' };
+
+function lessonIcon(courseId, l) {
+  const done = isDone(courseId, l.id);
+  return `<div class="ls-ico${done ? ' done' : ''}">${done ? SVG.check : SVG[l.type]}</div>`;
+}
+
+/* ════════════════════════════════════════════════════════════
+   VIEW ROUTER
+   ════════════════════════════════════════════════════════════ */
+function showView(name) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.getElementById('view-' + name).classList.add('active');
+  window.scrollTo(0, 0);
+  const tp = document.getElementById('top-progress');
+  if (name === 'catalog') { tp.style.display = 'none'; }
+  else if (cur.courseId) {
+    tp.style.display = 'flex';
+    updateTopProgress();
+  }
+}
+function updateTopProgress() {
+  const course = getCourse(cur.courseId);
+  if (!course) return;
+  const pct = progressPct(course);
+  document.getElementById('tp-fill').style.width = pct + '%';
+  document.getElementById('tp-label').textContent = pct + '% hoàn thành';
+}
+
+/* ════════════════════════════════════════════════════════════
+   CATALOG
+   ════════════════════════════════════════════════════════════ */
+function goCatalog() {
+  cur = { courseId: null, lessonId: null };
+  renderCatalog();
+  showView('catalog');
+}
+
+function renderCatalog() {
+  const el = document.getElementById('view-catalog');
+  let cards = '';
+  COURSES.forEach(c => {
+    if (c.comingSoon) {
+      cards += `
+        <div class="course-card soon" style="opacity:.75">
+          <div class="course-cover soon"><span class="chip">Sắp ra mắt</span></div>
+          <div class="course-body">
+            <div class="course-title">${c.title}</div>
+            <div class="course-desc">${c.desc}</div>
+            <button class="btn btn-line btn-block" disabled>Chưa mở đăng ký</button>
+          </div>
+        </div>`;
+      return;
+    }
+    const all = flatLessons(c);
+    const pct = progressPct(c);
+    const started = pct > 0;
+    const full = pct === 100;
+    cards += `
+      <div class="course-card">
+        <div class="course-cover"><span class="chip">${c.level || 'Khoá học'}</span></div>
+        <div class="course-body">
+          <div class="course-title">${c.title}</div>
+          <div class="course-desc">${c.desc}</div>
+          <div class="course-meta">
+            <span class="chip">${c.modules.length} module</span>
+            <span class="chip">${all.length} bài học</span>
+            <span class="chip">${c.hours || ''}</span>
+          </div>
+          ${started ? `
+          <div class="course-foot">
+            <div class="pbar"><div class="pbar-fill${full ? ' full' : ''}" style="width:${pct}%"></div></div>
+            <span class="pct">${pct}%</span>
+          </div>` : ''}
+          <button class="btn btn-block${full ? ' btn-green' : ''}" onclick="openCourse('${c.id}')">
+            ${full ? 'Đã hoàn thành — Xem lại' : (started ? 'Tiếp tục học' : 'Bắt đầu học')}
+          </button>
+        </div>
+      </div>`;
+  });
+  el.innerHTML = `
+    <h1>Khoá học của tôi</h1>
+    <p class="subtitle">Chọn một khoá học để bắt đầu hoặc tiếp tục quá trình đào tạo.</p>
+    <div class="course-grid">${cards}</div>`;
+}
+
+/* ════════════════════════════════════════════════════════════
+   COURSE HOME
+   ════════════════════════════════════════════════════════════ */
+function openCourse(courseId) {
+  cur.courseId = courseId;
+  cur.lessonId = null;
+  renderCourse();
+  showView('course');
+}
+
+function renderCourse() {
+  const course = getCourse(cur.courseId);
+  const el = document.getElementById('view-course');
+  const all = flatLessons(course);
+  const pct = progressPct(course);
+  const full = pct === 100;
+  const next = firstIncomplete(course);
+
+  let mods = '';
+  course.modules.forEach((m, mi) => {
+    const doneCount = m.lessons.filter(l => isDone(course.id, l.id)).length;
+    const allDone = doneCount === m.lessons.length;
+    const open = !full && m.lessons.some(l => l.id === next.id);
+    let rows = '';
+    m.lessons.forEach(l => {
+      const score = cState(course.id).scores[l.id];
+      rows += `
+        <div class="ls-row" onclick="openLesson('${course.id}','${l.id}')">
+          ${lessonIcon(course.id, l)}
+          <div>
+            <div class="ls-name">${l.title}</div>
+            <div class="ls-kind">${KIND_LABEL[l.type]} · ${l.duration || ''}</div>
+          </div>
+          ${score !== undefined ? `<span class="ls-score">${score}%</span>` : ''}
+        </div>`;
+    });
+    mods += `
+      <div class="mod${open ? ' open' : ''}" id="mod-${m.id}">
+        <div class="mod-head" onclick="document.getElementById('mod-${m.id}').classList.toggle('open')">
+          <div class="mod-num${allDone ? ' done' : ''}">${allDone ? '✓' : mi + 1}</div>
+          <div>
+            <div class="mod-title">${m.title}</div>
+            <div class="mod-sub">${doneCount}/${m.lessons.length} bài học hoàn thành</div>
+          </div>
+          <svg class="mod-caret" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>
+        </div>
+        <div class="mod-lessons">${rows}</div>
+      </div>`;
+  });
+
+  el.innerHTML = `
+    <div class="hero">
+      <span class="crumb" onclick="goCatalog()">← Khoá học của tôi</span>
+      <h1>${course.title}</h1>
+      <p>${course.desc}</p>
+      <div class="hero-meta">
+        <span class="chip">👤 ${course.instructor || ''}</span>
+        <span class="chip">${course.modules.length} module · ${all.length} bài học</span>
+        <span class="chip">${course.hours || ''}</span>
+        <span class="chip">Đạt từ ${course.passScore || 80}% mỗi bài kiểm tra</span>
+      </div>
+      <div class="hero-actions">
+        ${full
+          ? `<button class="btn" onclick="openCert('${course.id}')">🎓 Nhận chứng chỉ</button>`
+          : `<button class="btn" onclick="openLesson('${course.id}','${next.id}')">${pct > 0 ? 'Tiếp tục học' : 'Bắt đầu học'} →</button>`}
+        <div class="hero-prog">
+          <div class="pbar"><div class="pbar-fill" style="width:${pct}%"></div></div>
+          <span>${pct}%</span>
+        </div>
+      </div>
+    </div>
+    <div class="sec-title">Chương trình học</div>
+    ${mods}`;
+  updateTopProgress();
+}
+
+/* ════════════════════════════════════════════════════════════
+   LESSON VIEW
+   ════════════════════════════════════════════════════════════ */
+function openLesson(courseId, lessonId) {
+  cur.courseId = courseId;
+  cur.lessonId = lessonId;
+  quizState = { sel: {}, graded: false };
+  renderLesson();
+  showView('lesson');
+}
+
+function renderSidebar(course) {
+  let html = `
+    <div class="sb-course" onclick="openCourse('${course.id}')">
+      <div class="sb-back">← TRANG KHOÁ HỌC</div>
+      <div class="sb-name">${course.title}</div>
+    </div>`;
+  course.modules.forEach((m, mi) => {
+    html += `<div class="sb-mod-head">Module ${mi + 1} — ${m.title}</div>`;
+    m.lessons.forEach(l => {
+      const active = l.id === cur.lessonId;
+      html += `
+        <div class="ls-row${active ? ' active' : ''}" onclick="openLesson('${course.id}','${l.id}')">
+          ${lessonIcon(course.id, l)}
+          <div>
+            <div class="ls-name">${l.title}</div>
+            <div class="ls-kind">${KIND_LABEL[l.type]} · ${l.duration || ''}</div>
+          </div>
+        </div>`;
+    });
+  });
+  return html;
+}
+
+function renderLesson() {
+  const course = getCourse(cur.courseId);
+  const all = flatLessons(course);
+  const idx = all.findIndex(l => l.id === cur.lessonId);
+  const lesson = all[idx];
+  const el = document.getElementById('view-lesson');
+  const done = isDone(course.id, lesson.id);
+  const pct = progressPct(course);
+
+  let body = '';
+  if (lesson.type === 'video') body = renderVideoBody(course, lesson, done);
+  else if (lesson.type === 'reading') body = renderReadingBody(course, lesson, done);
+  else body = renderQuizBody(course, lesson);
+
+  const prev = all[idx - 1];
+  const next = all[idx + 1];
+
+  el.innerHTML = `
+    ${pct === 100 ? `
+    <div class="congrats">
+      <div style="font-size:28px">🎉</div>
+      <div class="txt">
+        <div class="t1">Chúc mừng! Bạn đã hoàn thành khoá học.</div>
+        <div class="t2">Điền tên của bạn để nhận chứng chỉ hoàn thành.</div>
+      </div>
+      <button class="btn btn-green" onclick="openCert('${course.id}')">🎓 Nhận chứng chỉ</button>
+    </div>` : ''}
+    <button class="btn btn-line sb-toggle" onclick="document.getElementById('sidebar').classList.toggle('open')">☰ Nội dung khoá học</button>
+    <div class="lesson-layout">
+      <aside class="sidebar" id="sidebar">${renderSidebar(course)}</aside>
+      <div class="content">
+        <div class="lesson-head">
+          <div class="lesson-kind">${KIND_LABEL[lesson.type]}</div>
+          <div class="lesson-title">${lesson.title}</div>
+          <div class="lesson-dur">${lesson.moduleTitle} · ${lesson.duration || ''}</div>
+        </div>
+        ${body}
+        <div class="lesson-nav">
+          ${prev
+            ? `<button class="btn btn-line" onclick="openLesson('${course.id}','${prev.id}')">← Bài trước</button>`
+            : `<span></span>`}
+          ${next
+            ? `<button class="btn" onclick="openLesson('${course.id}','${next.id}')">Bài tiếp theo →</button>`
+            : `<button class="btn btn-green" onclick="openCourse('${course.id}')">Về trang khoá học ✓</button>`}
+        </div>
+      </div>
+    </div>`;
+  updateTopProgress();
+}
+
+function renderVideoBody(course, lesson, done) {
+  let player;
+  if (lesson.youtube) {
+    player = `<div class="video-frame"><iframe src="https://www.youtube.com/embed/${lesson.youtube}" allowfullscreen allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"></iframe></div>`;
+  } else if (lesson.videoUrl) {
+    player = `<div class="video-frame"><video controls src="${lesson.videoUrl}"></video></div>`;
+  } else {
+    player = `
+      <div class="video-ph">
+        <div class="play"><svg width="26" height="26" viewBox="0 0 24 24" fill="#fff"><path d="M8 5v14l11-7z"/></svg></div>
+        <b>${lesson.title}</b>
+        <p>Video đang được cập nhật — nội dung tóm tắt bên dưới.</p>
+      </div>`;
+  }
+  return `
+    ${player}
+    <div class="card"><div class="prose">${lesson.content || ''}</div></div>
+    ${completeControl(course, lesson, done, 'Đánh dấu đã xem')}`;
+}
+
+function renderReadingBody(course, lesson, done) {
+  return `
+    <div class="card"><div class="prose">${lesson.content || ''}</div></div>
+    ${completeControl(course, lesson, done, 'Đánh dấu hoàn thành')}`;
+}
+
+function completeControl(course, lesson, done, label) {
+  if (done) {
+    return `<div class="done-strip">${SVG.check} Đã hoàn thành bài học này</div>`;
+  }
+  return `<button class="btn btn-green" onclick="completeLesson('${course.id}','${lesson.id}')">✓ ${label}</button>`;
+}
+
+function completeLesson(courseId, lessonId) {
+  markDone(courseId, lessonId);
+  renderLesson();
+}
+
+/* ════════════════════════════════════════════════════════════
+   QUIZ
+   ════════════════════════════════════════════════════════════ */
+function renderQuizBody(course, lesson) {
+  const st = cState(course.id);
+  const best = st.scores[lesson.id];
+  const pass = course.passScore || 80;
+
+  let resultHtml = '';
+  if (quizState.graded) {
+    const score = quizState.lastScore;
+    const ok = score >= pass;
+    resultHtml = `
+      <div class="quiz-result ${ok ? 'pass' : 'fail'}">
+        <div class="qr-score">${score}%</div>
+        <div class="qr-txt">
+          <div class="qr-t1">${ok ? 'Đạt! Bạn đã vượt qua bài kiểm tra.' : 'Chưa đạt — cần tối thiểu ' + pass + '%.'}</div>
+          <div class="qr-t2">${ok ? 'Bài học đã được đánh dấu hoàn thành.' : 'Xem lại giải thích bên dưới rồi làm lại nhé.'}</div>
+        </div>
+        <button class="btn ${ok ? 'btn-line' : ''}" onclick="retakeQuiz()">Làm lại</button>
+      </div>`;
+  }
+
+  let qHtml = '';
+  lesson.questions.forEach((q, qi) => {
+    const multi = !!q.multi;
+    const selected = quizState.sel[qi] || [];
+    let opts = '';
+    q.opts.forEach((opt, oi) => {
+      const isSel = selected.includes(oi);
+      let cls = 'q-opt ' + (multi ? 'multi' : 'single') + (isSel ? ' sel' : '');
+      if (quizState.graded) {
+        const isCorrect = q.correct.includes(oi);
+        if (isCorrect) cls += ' right';
+        else if (isSel) cls += ' wrong';
+      }
+      opts += `
+        <div class="${cls}" ${quizState.graded ? '' : `onclick="toggleOpt(${qi},${oi},${multi})"`}>
+          <span class="mark"></span><span>${opt}</span>
+        </div>`;
+    });
+    let verdict = '';
+    if (quizState.graded) {
+      const ok = sameSet(selected, q.correct);
+      verdict = `
+        <div class="q-verdict ${ok ? 'ok' : 'no'}">${ok ? '✓ Chính xác' : '✗ Chưa chính xác'}</div>
+        ${q.explain ? `<div class="q-explain">${q.explain}</div>` : ''}`;
+    }
+    qHtml += `
+      <div class="q-item${quizState.graded ? ' graded' : ''}">
+        <div class="q-text">Câu ${qi + 1}. ${q.q}</div>
+        <div class="q-hint">${multi ? 'Chọn tất cả đáp án đúng' : 'Chọn một đáp án'}</div>
+        ${opts}${verdict}
+      </div>`;
+  });
+
+  return `
+    <div class="quiz-meta">
+      <span class="chip chip-blue">${lesson.questions.length} câu hỏi</span>
+      <span class="chip">Điểm đạt: ${pass}%</span>
+      <span class="chip">Không giới hạn số lần làm lại</span>
+      ${best !== undefined ? `<span class="chip chip-green">Điểm cao nhất: ${best}%</span>` : ''}
+    </div>
+    ${resultHtml}
+    ${qHtml}
+    ${quizState.graded ? '' : `<button class="btn btn-block" onclick="submitQuiz()">Nộp bài</button>`}`;
+}
+
+function sameSet(a, b) {
+  if (a.length !== b.length) return false;
+  const s = new Set(b);
+  return a.every(x => s.has(x));
+}
+
+function toggleOpt(qi, oi, multi) {
+  if (quizState.graded) return;
+  let sel = quizState.sel[qi] || [];
+  if (multi) {
+    sel = sel.includes(oi) ? sel.filter(x => x !== oi) : [...sel, oi];
+  } else {
+    sel = [oi];
+  }
+  quizState.sel[qi] = sel;
+  renderLesson();
+}
+
+function submitQuiz() {
+  const course = getCourse(cur.courseId);
+  const lesson = flatLessons(course).find(l => l.id === cur.lessonId);
+  const unanswered = lesson.questions.findIndex((q, qi) => !(quizState.sel[qi] || []).length);
+  if (unanswered !== -1) {
+    alert('Vui lòng trả lời câu ' + (unanswered + 1) + ' trước khi nộp bài.');
+    return;
+  }
+  const total = lesson.questions.length;
+  let right = 0;
+  lesson.questions.forEach((q, qi) => {
+    if (sameSet(quizState.sel[qi] || [], q.correct)) right++;
+  });
+  const score = Math.round(right / total * 100);
+  quizState.graded = true;
+  quizState.lastScore = score;
+
+  const st = cState(course.id);
+  if (st.scores[lesson.id] === undefined || score > st.scores[lesson.id]) {
+    st.scores[lesson.id] = score;
+  }
+  if (score >= (course.passScore || 80)) {
+    st.done[lesson.id] = true;
+  }
+  saveStore();
+  renderLesson();
+}
+
+function retakeQuiz() {
+  quizState = { sel: {}, graded: false };
+  renderLesson();
+  window.scrollTo(0, 0);
+}
+
+/* ════════════════════════════════════════════════════════════
+   CERTIFICATE
+   ════════════════════════════════════════════════════════════ */
+function openCert(courseId) {
+  const course = getCourse(courseId);
+  if (progressPct(course) < 100) { openCourse(courseId); return; }
+  cur.courseId = courseId;
+  const st = cState(courseId);
+  if (!st.certId) {
+    st.certId = courseId.toUpperCase() + '-' + Date.now().toString(36).toUpperCase();
+    st.certDate = new Date().toLocaleDateString('vi-VN');
+    saveStore();
+  }
+  renderCert();
+  showView('cert');
+}
+
+function renderCert() {
+  const course = getCourse(cur.courseId);
+  const st = cState(cur.courseId);
+  const name = (store._name || '').trim();
+  const el = document.getElementById('view-cert');
+  el.innerHTML = `
+    <div class="cert-tools no-print" style="margin-bottom:1rem">
+      <span class="crumb" style="font-size:13px;font-weight:600;color:var(--blue);cursor:pointer" onclick="openCourse('${course.id}')">← Về trang khoá học</span>
+      <div class="card" style="margin-top:.75rem">
+        <div class="sec-title">Thông tin trên chứng chỉ</div>
+        <label style="display:block;font-size:13px;color:#444;font-weight:500;margin-bottom:3px">Họ và tên của bạn</label>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <input id="cert-name" value="${name.replace(/"/g, '&quot;')}" placeholder="VD: Nguyễn Văn An"
+            style="flex:1;min-width:200px;padding:9px 12px;border:1px solid #dadce0;border-radius:8px;font-size:14px;outline:none"
+            oninput="onCertName(this.value)">
+          <button class="btn" onclick="window.print()" ${name ? '' : 'disabled'} id="cert-print">🖨 In / Lưu PDF</button>
+        </div>
+      </div>
+    </div>
+    <div class="cert-card">
+      <div class="cert-inner">
+        <div class="cert-brand">Nền tảng Đào tạo Trực tuyến</div>
+        <div class="cert-h">Chứng chỉ Hoàn thành</div>
+        <div class="cert-sub">Chứng nhận rằng</div>
+        <div class="cert-name" id="cert-name-display">${name || '................................'}</div>
+        <div class="cert-sub">đã hoàn thành khoá học</div>
+        <div class="cert-course">${course.title}</div>
+        <div class="cert-seal">
+          <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#1a73e8" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="9" r="6"/><path d="M9 14.5L8 22l4-2.5L16 22l-1-7.5"/><path d="M9.5 9l1.8 1.8L14.5 7.5"/></svg>
+        </div>
+        <div class="cert-foot">
+          <div>Ngày cấp<b>${st.certDate || ''}</b></div>
+          <div style="text-align:right">Mã chứng chỉ<b>${st.certId || ''}</b></div>
+        </div>
+      </div>
+    </div>`;
+  updateTopProgress();
+}
+
+function onCertName(v) {
+  store._name = v;
+  saveStore();
+  document.getElementById('cert-name-display').textContent = v.trim() || '................................';
+  document.getElementById('cert-print').disabled = !v.trim();
+}
+
+/* ════════════════════════════════════════════════════════════ */
+goCatalog();
+</script>
+</body>
+</html>
